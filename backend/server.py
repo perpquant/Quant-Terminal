@@ -192,16 +192,27 @@ async def process_idea(request: IdeaRequest):
 @app.get("/api/pipeline/projects")
 async def get_projects():
     """Get all projects"""
-    projects = await db.projects.find().sort("created_at", -1).to_list(100)
+    projects_cursor = db.projects.find().sort("created_at", -1).limit(100)
+    projects = []
     
-    # Add tasks for each project
-    for project in projects:
-        tasks = await db.tasks.find({"project_id": project["id"]}).to_list(100)
+    async for project in projects_cursor:
+        # Remove MongoDB _id field
+        project.pop("_id", None)
+        
+        # Get tasks for this project
+        tasks_cursor = db.tasks.find({"project_id": project["id"]})
+        tasks = []
+        async for task in tasks_cursor:
+            task.pop("_id", None)
+            tasks.append(task)
+        
         project["tasks"] = tasks
         
         # Calculate progress
         completed = sum(1 for t in tasks if t["status"] == "completed")
         project["progress"] = round((completed / max(len(tasks), 1)) * 100)
+        
+        projects.append(project)
     
     return projects
 
