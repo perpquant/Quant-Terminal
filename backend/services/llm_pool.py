@@ -163,7 +163,7 @@ class LLMPool:
     def _initialize_providers(self):
         """Initialize LLM providers"""
         emergent_key = os.getenv("EMERGENT_LLM_KEY")
-        gigamind_url = os.getenv("GIGAMIND_API_URL", "https://api.gigamind.com/v1/chat/completions")
+        gigamind_url = os.getenv("GIGAMIND_API_URL", "")
         
         # Add Gemini provider (using Emergent key)
         if emergent_key:
@@ -177,8 +177,8 @@ class LLMPool:
             )
             print("✅ Gemini provider initialized with Emergent LLM key")
         
-        # Add Gigamind provider (free Claude alternative)
-        if gigamind_url:
+        # Add Gigamind provider (free Claude alternative) - only if URL is provided
+        if gigamind_url and gigamind_url.strip():
             self.providers.append(GigamindProvider(
                 name="gigamind-claude",
                 api_url=gigamind_url
