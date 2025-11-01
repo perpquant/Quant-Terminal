@@ -1,0 +1,197 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: epoch-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-epoch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-production}
+      POSTGRES_DB: ${POSTGRES_DB:-epoch_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-epoch}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - epoch-network
+
+  # Gitea (Internal Git Repository)
+  gitea:
+    image: gitea/gitea:1.21-rootless
+    container_name: epoch-gitea
+    environment:
+      - GITEA__DATABASE__DB_TYPE=postgres
+      - GITEA__DATABASE__HOST=postgres:5432
+      - GITEA__DATABASE__NAME=${POSTGRES_DB:-epoch_db}
+      - GITEA__DATABASE__USER=${POSTGRES_USER:-epoch}
+      - GITEA__DATABASE__PASSWD=${POSTGRES_PASSWORD:-change-me-in-production}
+      - GITEA__SERVER__ROOT_URL=http://localhost:3010
+      - GITEA__SERVER__SSH_DOMAIN=localhost
+      - GITEA__SERVER__HTTP_PORT=3000
+      - GITEA__SECURITY__INSTALL_LOCK=true
+    ports:
+      - "3010:3000"
+      - "222:22"
+    volumes:
+      - gitea_data:/var/lib/gitea
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/v1/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - epoch-network
+
+  # Epoch Mind Service
+  epoch-mind:
+    build:
+      context: ./services/epoch-mind
+      dockerfile: Dockerfile
+    container_name: epoch-mind-service
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-epoch}:${POSTGRES_PASSWORD:-change-me-in-production}@postgres:5432/${POSTGRES_DB:-epoch_db}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      BROWSER_API_KEY: ${BROWSER_API_KEY:-}
+      LLM_POOL_URL: http://llm-pool:3003
+      EPOCH_MIND_PORT: 3001
+      NODE_ENV: development
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      llm-pool:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - epoch-network
+
+  # Pipeline Orchestrator
+  pipeline-orchestrator:
+    build:
+      context: ./services/pipeline-orchestrator
+      dockerfile: Dockerfile
+    container_name: epoch-pipeline
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-epoch}:${POSTGRES_PASSWORD:-change-me-in-production}@postgres:5432/${POSTGRES_DB:-epoch_db}
+      EPOCH_MIND_URL: http://epoch-mind:3001
+      GITEA_API_URL: http://gitea:3000
+      LLM_POOL_URL: http://llm-pool:3003
+      PIPELINE_PORT: 3002
+      NODE_ENV: development
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      epoch-mind:
+        condition: service_healthy
+      llm-pool:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - epoch-network
+
+  # Dashboard (React + Express)
+  dashboard:
+    build:
+      context: ./apps/dashboard
+      dockerfile: Dockerfile
+    container_name: epoch-dashboard
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-epoch}:${POSTGRES_PASSWORD:-change-me-in-production}@postgres:5432/${POSTGRES_DB:-epoch_db}
+      PIPELINE_URL: http://pipeline-orchestrator:3002
+      DASHBOARD_PORT: 3000
+      NODE_ENV: development
+      VITE_API_URL: http://localhost:3000/api
+      VITE_GITEA_URL: http://localhost:3010
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pipeline-orchestrator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - epoch-network
+
+  # Redis (Cache for LLM Pool)
+  redis:
+    image: redis:7-alpine
+    container_name: epoch-redis
+    ports: ["6379:6379"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - epoch-network
+
+  # LLM Pool Service
+  llm-pool:
+    build:
+      context: ./services/llm-pool
+      dockerfile: Dockerfile
+    container_name: epoch-llm-pool
+    ports: ["3003:3003"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-epoch}:${POSTGRES_PASSWORD:-change-me-in-production}@postgres:5432/${POSTGRES_DB:-epoch_db}
+      REDIS_URL: redis://redis:6379
+      LLM_POOL_STRATEGY: ${LLM_POOL_STRATEGY:-primary}
+      LLM_POOL_TIMEOUT: ${LLM_POOL_TIMEOUT:-60}
+      LLM_POOL_MAX_RETRIES: ${LLM_POOL_MAX_RETRIES:-3}
+      LLM_POOL_CACHE_ENABLED: ${LLM_POOL_CACHE_ENABLED:-true}
+      LLM_POOL_CACHE_TTL: ${LLM_POOL_CACHE_TTL:-3600}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      CLAUDE_BROWSER_URL: ${CLAUDE_BROWSER_URL:-}
+      TOGETHER_API_KEY: ${TOGETHER_API_KEY:-}
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - epoch-network
+
+volumes:
+  postgres_data:
+  gitea_data:
+  redis_data:
+
+networks:
+  epoch-network:
+    driver: bridge

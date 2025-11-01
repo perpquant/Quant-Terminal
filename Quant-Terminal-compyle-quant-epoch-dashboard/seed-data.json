@@ -1,0 +1,61 @@
+{
+  "mission_statement": "Build autonomous systems that amplify human creativity and accelerate innovation through AI-driven execution. Every idea should have a path to production within hours, not months.",
+  "values": [
+    "Open-source first - Share knowledge freely, build in the open",
+    "AI-native - Leverage machine learning for every non-trivial problem",
+    "Developer experience - Tools should delight engineers, not frustrate them",
+    "Speed to market - Velocity is a feature, not a bug",
+    "Immutable audit trails - Every decision logged, every action traceable",
+    "Radical autonomy - Let systems decide, humans override strategically"
+  ],
+  "interests": [
+    "Developer tools and productivity",
+    "Distributed systems and scalability",
+    "AI and machine learning infrastructure",
+    "Autonomous systems and agents",
+    "Data visualization and analytics",
+    "Open-source software",
+    "System design and architecture"
+  ],
+  "past_projects": {
+    "aligned": [
+      {
+        "name": "Async Task Queue",
+        "reason": "Addressed scalability need for background jobs, open-sourced, developer-focused"
+      },
+      {
+        "name": "Real-time Data Pipeline",
+        "reason": "Combined streaming data with visualization, useful for data engineers"
+      }
+    ],
+    "misaligned": [
+      {
+        "name": "Mobile Game",
+        "reason": "Consumer app, not developer-focused, requires significant marketing"
+      },
+      {
+        "name": "Enterprise CRM",
+        "reason": "Complex sales cycle, not aligned with speed-to-market principle"
+      }
+    ]
+  },
+  "decision_rules": {
+    "accept": [
+      "Developer tools with clear market need",
+      "Infrastructure/systems that improve engineering velocity",
+      "Open-source projects with broad applicability",
+      "Ideas that can be built/validated in <200 hours"
+    ],
+    "reject": [
+      "Consumer-facing applications without developer angle",
+      "Projects requiring significant domain expertise not in-house",
+      "Ideas estimated to need >500 hours of work",
+      "Anything requiring traditional sales/enterprise customer success"
+    ],
+    "investigate": [
+      "Novel AI applications in infrastructure",
+      "Ideas combining two existing interests",
+      "Community-driven projects with strong advocates"
+    ]
+  }
+}

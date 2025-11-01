@@ -1,0 +1,25 @@
+{
+  "name": "project-epoch",
+  "version": "0.1.0",
+  "description": "Autonomous Vision-Execution System (DAO)",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "services/*"
+  ],
+  "scripts": {
+    "dev": "docker-compose up",
+    "dev:down": "docker-compose down",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "prisma db seed",
+    "db:reset": "prisma migrate reset --force",
+    "setup": "npm install && npm run prisma:generate",
+    "build": "npm run -r build",
+    "start": "docker-compose up -d"
+  },
+  "devDependencies": {
+    "@prisma/cli": "^5.0.0",
+    "typescript": "^5.0.0"
+  }
+}

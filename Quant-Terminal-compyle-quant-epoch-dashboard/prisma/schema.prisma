@@ -1,0 +1,120 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Epoch Mind seed data - stores Visionary's vision and decision rules
+model EpochSeed {
+  id                  String   @id @default(cuid())
+  mission_statement   String   @db.Text
+  values              String[] // Array of core values
+  interests           String[] // Domain focus areas
+  past_projects_json  String   @db.Text // JSON: aligned and misaligned examples
+  decision_rules_json String   @db.Text // JSON: accept/reject/investigate rules
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+}
+
+// Ideas submitted by Visionary
+model Idea {
+  id                      String    @id @default(cuid())
+  text                    String    @db.Text
+  created_at              DateTime  @default(now())
+  decision                String    // "go" or "no-go"
+  alignment_score         Int? // 0-100
+  epoch_mind_reasoning    String?   @db.Text
+  project_id              String?
+  project                 Project?  @relation(fields: [project_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([decision])
+}
+
+// Projects created from approved ideas
+model Project {
+  id              String    @id @default(cuid())
+  name            String
+  idea_id         String?
+  ideas           Idea[]
+  status          String    // "planning", "in-progress", "pending-qa", "complete", "published"
+  description     String?   @db.Text
+  git_repo_url    String?
+  alignment_score Int?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  tasks           Task[]
+
+  @@index([status])
+  @@index([created_at])
+}
+
+// Tasks generated for each project
+model Task {
+  id                String    @id @default(cuid())
+  project_id        String
+  project           Project   @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  title             String
+  description       String?   @db.Text
+  status            String    // "pending", "assigned", "in-progress", "completed", "approved", "rejected"
+  assigned_agent_id String?
+  success_criteria  String?   @db.Text // JSON array of criteria
+  priority          String    @default("medium") // "low", "medium", "high"
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+
+  @@index([project_id])
+  @@index([status])
+  @@index([assigned_agent_id])
+}
+
+// Epoch Mind decision log - for learning and analytics
+model DecisionLog {
+  id                String    @id @default(cuid())
+  idea_id           String?
+  question          String    @db.Text // What decision was made
+  recommendation    String    @db.Text
+  reasoning         String?   @db.Text
+  alternatives      String?   @db.Text // JSON array
+  context           String?   @db.Text // JSON
+  created_at        DateTime  @default(now())
+
+  @@index([created_at])
+}
+
+// Benchmark templates and configurations
+model BenchmarkTemplate {
+  id              String    @id @default(cuid())
+  name            String
+  type            String    // "linting", "coverage", "build_time", etc.
+  tool            String?   // "eslint", "coverage", etc.
+  config          String?   @db.Text // JSON config
+  description     String?
+  is_default      Boolean   @default(false)
+  project_name    String? // null = default, or specific project name for overrides
+  created_at      DateTime  @default(now())
+
+  @@unique([type, project_name])
+  @@index([is_default])
+}
+
+// Activity feed - every action logged here for audit trail
+model ActivityLog {
+  id            String    @id @default(cuid())
+  actor         String    // "System", "Epoch Mind", "Task Generator AI", etc.
+  action        String    // "Created", "Analyzed", "Updated", etc.
+  resource_type String    // "Idea", "Project", "Task", etc.
+  resource_id   String?
+  details       String?   @db.Text // JSON
+  timestamp     DateTime  @default(now())
+
+  @@index([timestamp])
+  @@index([actor])
+  @@index([resource_type])
+}

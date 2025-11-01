@@ -1,0 +1,58 @@
+{
+  "default_benchmarks": [
+    {
+      "type": "linting",
+      "tool": "eslint",
+      "must_pass": true,
+      "description": "All code must pass ESLint checks"
+    },
+    {
+      "type": "type_checking",
+      "tool": "typescript",
+      "strict_mode": true,
+      "must_pass": true,
+      "description": "TypeScript strict mode - zero type errors"
+    },
+    {
+      "type": "coverage",
+      "tool": "coverage",
+      "minimum_percent": 80,
+      "description": "Minimum 80% code coverage for tests"
+    },
+    {
+      "type": "build_time",
+      "tool": "build",
+      "max_seconds": 30,
+      "description": "Build must complete within 30 seconds"
+    },
+    {
+      "type": "documentation",
+      "tool": "manual",
+      "required_sections": ["Installation", "Usage", "API", "Examples"],
+      "description": "README must include required sections"
+    }
+  ],
+  "project_overrides": {
+    "component-library": [
+      {
+        "type": "coverage",
+        "minimum_percent": 90,
+        "description": "Component libraries need higher test coverage"
+      },
+      {
+        "type": "accessibility",
+        "tool": "axe",
+        "must_pass": true,
+        "description": "All components must pass accessibility checks"
+      }
+    ],
+    "data-pipeline": [
+      {
+        "type": "performance",
+        "tool": "benchmark",
+        "target_throughput": "1M events/sec",
+        "description": "Pipeline must handle 1M events per second"
+      }
+    ]
+  }
+}
