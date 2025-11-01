@@ -133,7 +133,8 @@ Respond with valid JSON only, no markdown formatting."""
 Mission: {seed.get('mission_statement', '')}
 Values: {', '.join(seed.get('values', []))}"""
         
-        user_prompt = f"""{question}{f'\n\nContext: {json.dumps(context)}' if context else ''}
+        context_str = f'\n\nContext: {json.dumps(context)}' if context else ''
+        user_prompt = f"""{question}{context_str}
 
 Respond with JSON:
 {{
