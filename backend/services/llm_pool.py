@@ -4,7 +4,11 @@ import os
 from typing import Dict, Any, Optional, List
 from datetime import datetime
 import json
+from dotenv import load_dotenv
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+
+# Load environment variables
+load_dotenv()
 
 class LLMProvider:
     def __init__(self, name: str, provider_type: str, model: str, api_key: str):
